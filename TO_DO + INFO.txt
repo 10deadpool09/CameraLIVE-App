@@ -1,0 +1,64 @@
+[INFO]
+
+1. camera live display with saving option.py = code to see camera images live and saving at the same time
+2. plot first second of DAQ trigger and calculate FPS.py = plot trigger signal from DAQ
+3. save_call.py = copy of Final version, made to try calling it from outside without affecting final version
+4. interactive live display.py = live display of camera, thats it.
+5. convert npy to images.py = cpnvert npy files to image file of ones choice. option to delete or noyt delete npy files
+6. final version.py = save n images with trigger data.
+7. camera with ram buffer and warnings.py  = only saves images from camera
+
+[TO-DO] 20 oct 2025 
+camera live display with saving option.py 
+
+1. trigger timing and saving timing does not match. less images than trigger signals.
+2. give more control - saving folder, num images, FPS, exposure time, image dimention, saving format, filename, data file name,
+3. blue background looks bad. better color?
+
+
+data of issues = 
+
+with queue size = 10000
+1. daq rate = 10000 , queue fill up after, never in 100 seconds
+2. daq rate = 1000000, queue fill up after, never in 100 seconds, ram usage 
+3. daq rate = 10000000, queue fill up after, never in 100 seconds, ram usage 18 gb max  
+4. daq rate = 10000000, queue fill up after , 105 seconds , ram usage about 21 gbs, fps reduced to 900
+5. daq rate = 1000000, queue fill up after , never in 300 seconds , in between queue filled up to 30 percent but went back to below 2 percent
+
+with queue size = 50000
+1. daq rate = 10000000, queue fill up after, 5 percent queue full after 80 seconds, 10 percent in 175 seconds 
+   ,20 percent in 210 seconds, 30 percent in 240 seconds, 50 percent in 280 seconds, 60 percent in 305 seconds
+
+   after 200 seconds FPS reduced to 600. Ram usage at 32 gbs. DAQ data only got transferred after python code was quitted.
+   Seems like DAQ data is the culprit for filling up ram too fast. 10.2 GB of data file saved., camera data 180 gbs
+   
+found out DAQ was not the culprit. Camera was. solution below
+
+
+[Info] 23 oct 2025
+
+Problem - RAM usage piling up even though saving in npy is faster than camera streaming images.
+Reason - camera is thinking that new images will show up soon so it is allocating more RAM space in advance to be safe.
+Solution - While calling camera.converter.Convert(grabResult).GetArray() to read the image, instead immediately make a copy of it and use the copy of image for further process.
+           Use camera.converter.Convert(grabResult).GetArray().copy() to get image
+		   By using a copy instead, camera is not expecting new images anytime soon and not allocating extra memory in advance.
+			As long as saving speed is faster than grabbing image things should work fine.
+			Use saving as npy instead of png, tiff etc. converting image takes time. convert images in post processing.
+
+current status - 
+1. AARYA CODE IMAGE SAVING.py works fine somehow camera is not confused with allocating more RAM , Reason - unknown, saves images for n seconds
+2. CAMERA IMAGE SAVING.py also works fine . again camera is not confused to allocate more RAM, saves n images.
+3. CAMERA IMAGE SAVING + ADC TRIGGER SAVING.py also works fine . again camera is not confused to allocate more RAM, saves n images + saves ADC data with give parameters.
+4. CameraLIVE APP v2.py RAM usage solution implemented in it. only worked after implementing the solution above. usage - shows live camera images every few ms (adjustable). option to save images with ADC data simultaniously.
+   trigger timing issue was resolved.
+  
+
+[TO DO] 23 oct 2025
+
+1. switch to n seconds saving instead of n images saving.
+2. give more control - saving folder, num images, FPS, exposure time, image dimention, saving format, filename, data file name,
+3. blue background looks bad. better color?
+4. 
+
+
+ 
